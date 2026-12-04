@@ -1,10 +1,11 @@
 import json
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from . import db, memories, vectors
+from . import search as s
 
 
 @asynccontextmanager
@@ -60,3 +61,17 @@ def add_memory(m: MemoryIn):
     finally:
         conn.close()
     return {"id": mid}
+
+
+@app.get("/api/search")
+def search_endpoint(q: str, scopes: str = "me", max_tier: str = "private", k: int = Query(8, ge=1, le=50)):
+    scope_list = [x.strip() for x in scopes.split(",") if x.strip()]
+    if not scope_list:
+        raise HTTPException(status_code=422, detail="scopes must not be empty")
+    conn = db.connect()
+    try:
+        return s.search(conn, q, scope_list, max_tier, k, client="api")
+    except ValueError as e:  # unknown tier
+        raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        conn.close()
