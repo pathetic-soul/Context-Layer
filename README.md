@@ -2,7 +2,7 @@
 
 `ctxd` is a memory and context layer shared by local models (Ollama, Hermes, OpenClaw) and cloud agents (Claude, Codex, ChatGPT, Cursor, Gemini).
 
-Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories).
+Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log).
 
 ## Requirements
 
@@ -31,6 +31,21 @@ curl http://localhost:8765/health   # {"status":"ok"}
 | `GET /health` | Liveness check |
 | `POST /api/events` | Appends a raw turn to the append-only `events` log |
 | `POST /api/memories` | Saves a memory: SQLite row, FTS5 keyword index and Qdrant vector. `kind` and `tier` are validated (422 on bad values). `tier` defaults to `local_only` |
+| `GET /api/search` | Hybrid search. Params: `q` (required), `scopes` (comma list, default `me`), `max_tier` (default `private`), `k` (1 to 50, default 8). Returns memories with a fused `score`. 422 on an unknown tier or empty scopes |
+
+### How search works
+
+1. The query runs against both FTS5 (keywords) and Qdrant (meaning). Both filter by tier, scope and `status = active` inside the query.
+2. The two ranked lists are merged by reciprocal rank fusion: each memory earns `1 / (60 + rank)` per list. Only ranks are used, never raw scores.
+3. Each result is checked again against tier, scope and status before it is returned.
+4. Every search writes one row to `retrievals` (query, candidates, returned ids, token estimate, latency) and bumps `access_count` on returned memories.
+
+A caller may read its own tier and everything below it: `public` < `private` < `local_only`. For now the caller chooses `max_tier`; per-client keys replace that on Day 15.
+
+```bash
+curl -s -G localhost:8765/api/search --data-urlencode "q=which computer do I have"
+curl -s -G localhost:8765/api/search --data-urlencode "q=NIMCET" --data-urlencode "max_tier=local_only"
+```
 
 The SQLite database lives at `~/ctx-data/ctx.db` (override the folder with `CTX_DATA`).
 
