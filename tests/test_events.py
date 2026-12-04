@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from ctxd import db
+from ctxd import db, vectors
 from ctxd.main import app
 from tests.synthetic import make_events
 
@@ -13,6 +13,7 @@ def client(tmp_path, monkeypatch):
     # Point the app at a throwaway database, never the real ~/ctx-data
     monkeypatch.setattr(db, "DATA_DIR", tmp_path)
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "ctx.db")
+    monkeypatch.setattr(vectors, "ensure_collection", lambda: None)  # no Qdrant needed
     with TestClient(app) as c:  # entering the context runs lifespan -> migrate()
         yield c
 
@@ -62,3 +63,10 @@ def test_sql_injection_text_is_stored_literally(client):
     evil = "x'); DROP TABLE events; --"
     client.post("/api/events", json={"client": "c", "session_id": "s", "role": "user", "content": evil})
     assert rows("SELECT content FROM events")[0]["content"] == evil
+
+
+def test_invalid_memory_returns_422_not_500(client):
+    r = client.post("/api/memories", json={"text": "x", "kind": "bogus"})
+    assert r.status_code == 422 and "unknown kind" in r.json()["detail"]
+    r = client.post("/api/memories", json={"text": "x", "kind": "profile", "tier": "secret"})
+    assert r.status_code == 422

@@ -1,15 +1,16 @@
 import json
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import db
+from . import db, memories, vectors
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.migrate()  # runs once when the server starts
+    vectors.ensure_collection()
     yield
 
 
@@ -40,3 +41,22 @@ def add_event(ev: EventIn):
         )
     conn.close()
     return {"id": cur.lastrowid}
+
+
+class MemoryIn(BaseModel):
+    text: str
+    kind: str
+    scope: str = "me"
+    tier: str = "local_only"
+
+
+@app.post("/api/memories")
+def add_memory(m: MemoryIn):
+    conn = db.connect()
+    try:
+        mid = memories.create_memory(conn, m.text, m.kind, m.scope, m.tier, source_agent="api")
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        conn.close()
+    return {"id": mid}

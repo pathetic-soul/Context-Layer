@@ -67,6 +67,9 @@ MIGRATIONS = [
         created_at TEXT NOT NULL DEFAULT ({NOW})
     );
     """,
+    """
+    CREATE VIRTUAL TABLE memories_fts USING fts5(memory_id UNINDEXED, text);
+    """,
 ]
 
 
