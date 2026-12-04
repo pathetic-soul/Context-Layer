@@ -2,10 +2,12 @@ import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
 from . import db, memories, vectors
 from . import search as s
+from .context import build_context
 
 
 @asynccontextmanager
@@ -71,6 +73,22 @@ def search_endpoint(q: str, scopes: str = "me", max_tier: str = "private", k: in
     conn = db.connect()
     try:
         return s.search(conn, q, scope_list, max_tier, k, client="api")
+    except ValueError as e:  # unknown tier
+        raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        conn.close()
+
+
+@app.get("/api/context", response_class=PlainTextResponse)
+def context_endpoint(q: str = "", scope: str = "me", max_tier: str = "private",
+                     budget: int = Query(600, ge=1, le=4000), core: bool = True):
+    """The memory block an AI should receive. Plain text so hooks can print it as is."""
+    scope = scope.strip()
+    if not scope:
+        raise HTTPException(status_code=422, detail="scope must not be empty")
+    conn = db.connect()
+    try:
+        return build_context(conn, q, scope, max_tier, budget, "api", core)
     except ValueError as e:  # unknown tier
         raise HTTPException(status_code=422, detail=str(e))
     finally:
