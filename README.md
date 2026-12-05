@@ -2,7 +2,7 @@
 
 `ctxd` is a memory and context layer shared by local models (Ollama, Hermes, OpenClaw) and cloud agents (Claude, Codex, ChatGPT, Cursor, Gemini).
 
-Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log), Day 5 (context block, `/api/context`, `ctx` CLI).
+Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log), Day 5 (context block, `/api/context`, `ctx` CLI), Day 6 (MCP server at `/mcp` with `context`, `search`, `remember`).
 
 ## Requirements
 
@@ -32,6 +32,7 @@ curl http://localhost:8765/health   # {"status":"ok"}
 | `POST /api/events` | Appends a raw turn to the append-only `events` log |
 | `POST /api/memories` | Saves a memory: SQLite row, FTS5 keyword index and Qdrant vector. `kind` and `tier` are validated (422 on bad values). `tier` defaults to `local_only` |
 | `GET /api/search` | Hybrid search. Params: `q` (required), `scopes` (comma list, default `me`), `max_tier` (default `private`), `k` (1 to 50, default 8). Returns memories with a fused `score`. 422 on an unknown tier or empty scopes |
+| `/mcp` | MCP server (streamable HTTP) with three tools: `context`, `search`, `remember`. See [The MCP server](#the-mcp-server) |
 | `GET /api/context` | The memory block an AI should receive, as plain text. Params: `q`, `scope` (default `me`), `max_tier` (default `private`), `budget` (1 to 4000 tokens, default 600), `core` (default true). Empty body when there is nothing to say. 422 on an unknown tier, empty scope or bad budget |
 
 ### How search works
@@ -54,6 +55,34 @@ The SQLite database lives at `~/ctx-data/ctx.db` (override the folder with `CTX_
 
 `/api/context` returns what every connector will hand to an AI: a `<memory>` block with the core facts first (active `profile` and `preference` memories in scope `me`), then the search hits for the query. Duplicates appear once, and the block stops when the token budget (about 4 characters per token) is used up. Each memory is collapsed to one line and any `<memory>` tags in its text are removed, so a memory cannot close the block early or forge extra lines.
 
+## The MCP server
+
+Any MCP-capable agent (Claude Code, Codex, Cursor, the Claude app) can connect to `http://localhost:8765/mcp` over streamable HTTP. It exposes exactly three tools. Their descriptions are written as instructions, because the calling AI reads them to decide when to use each tool.
+
+| Tool | Inputs | What it does |
+| --- | --- | --- |
+| `context` | `query`, `scope` (default `me`) | Returns the `<memory>` block for the query. Meant to be called first in every conversation. Returns `(no saved context)` when there is nothing to say |
+| `search` | `query`, `scope` (default `me`), `k` (default 8, clamped to 1 to 50) | Hybrid search. Returns a list of memory texts. A `project:<name>` scope also searches `me` |
+| `remember` | `text`, `kind`, `scope` (default `me`) | Saves one durable fact. `kind` is one of `preference`, `profile`, `decision`, `code`, `episode`, `idea`; a bad kind saves nothing. Returns `saved <id>` |
+
+- **Tier is fixed for now.** MCP callers read up to `private` and always write `private`, so `local_only` memories never leave through MCP. Day 15 replaces this with the calling client's key and a secret scanner.
+- **Blank scope means `me`.** An empty scope from a careless caller falls back to `me`.
+- **Mount order matters.** `main.py` builds the MCP app inside `lifespan` and mounts it at `/` as the very last line, so it only catches paths no route above matched. Moving the mount up makes `/health` and `/api/*` return 404.
+- **SDK note.** With mcp 2.x the class is `MCPServer` (it was `FastMCP`), and `stateless_http` and `json_response` are arguments to `streamable_http_app()`. The session manager can only run once per instance, so `lifespan` creates a fresh app on each startup.
+- **Host check.** The SDK rejects unknown `Host` headers with 421, so reach it as `localhost` or `127.0.0.1`.
+
+Try it with `curl`:
+
+```bash
+H='-H content-type:application/json -H accept:application/json,text/event-stream'
+curl -s -X POST localhost:8765/mcp $H \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+curl -s -X POST localhost:8765/mcp $H \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"context","arguments":{"query":"what laptop do I use"}}}'
+```
+
+Or use the MCP Inspector: `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**, URL `http://localhost:8765/mcp`.
+
 ## The `ctx` command
 
 ```bash
@@ -73,7 +102,7 @@ ctx park "idea for later"                                     # saved as an idea
 uv run pytest
 ```
 
-Tests use a temporary database and mocked embedding and Qdrant calls, so they need neither Ollama nor Qdrant and never touch real data.
+Tests (including the MCP tools, which are called directly) use a temporary database and mocked embedding and Qdrant calls, so they need neither Ollama nor Qdrant and never touch real data.
 
 ## Docs
 
