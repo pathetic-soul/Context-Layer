@@ -8,13 +8,29 @@ from pydantic import BaseModel
 from . import db, memories, vectors
 from . import search as s
 from .context import build_context
+from .mcp_server import mcp
+
+
+
+class _McpMount:
+    """Forwards to the MCP app serving /mcp. The SDK's session manager can only run once,
+    so lifespan builds a fresh app on each startup (one in production, many in tests)."""
+    app = None
+
+    async def __call__(self, scope, receive, send):
+        await self.app(scope, receive, send)
+
+
+mcp_mount = _McpMount()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.migrate()  # runs once when the server starts
     vectors.ensure_collection()
-    yield
+    mcp_mount.app = mcp.streamable_http_app(stateless_http=True, json_response=True)
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(title="ctxd", version="0.0.2", lifespan=lifespan)
@@ -93,3 +109,6 @@ def context_endpoint(q: str = "", scope: str = "me", max_tier: str = "private",
         raise HTTPException(status_code=422, detail=str(e))
     finally:
         conn.close()
+
+
+app.mount("/", mcp_mount)  # KEEP THIS LAST: it only catches paths no route above matched
