@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
-from . import db, memories, vectors
+from . import db, memories, proxy, vectors
 from . import search as s
 from .context import build_context
 from .mcp_server import mcp
@@ -111,4 +111,5 @@ def context_endpoint(q: str = "", scope: str = "me", max_tier: str = "private",
         conn.close()
 
 
+app.include_router(proxy.router)  # before the "/" mount below
 app.mount("/", mcp_mount)  # KEEP THIS LAST: it only catches paths no route above matched

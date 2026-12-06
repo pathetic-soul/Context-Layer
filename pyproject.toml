@@ -27,5 +27,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "openai>=3.65.0",
     "pytest>=9.2.0",
 ]
