@@ -2,7 +2,7 @@
 
 Clients (Hermes, OpenClaw, raw Ollama apps) send requests to http://localhost:8765/v1 as if
 it were Ollama. Today the proxy passes everything through unchanged. Day 9 edits the
-messages on the way in; Day 10 captures the turns.
+messages on the way in (the helpers below are ready, not yet called); Day 10 captures the turns.
 """
 import httpx
 from fastapi import APIRouter, Request
@@ -10,6 +10,48 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 OLLAMA_V1 = "http://localhost:11434/v1"
 router = APIRouter()
+
+QUERY_MAX_CHARS = 1000  # the search query is the start of the last user message, not all of it
+
+
+def text_of(content) -> str:
+    """The plain text of a message's `content`.
+
+    OpenAI clients send either a string or a list of parts such as
+    [{"type": "text", "text": "..."}, {"type": "image_url", ...}]. Only text parts count.
+    """
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return " ".join(p["text"] for p in content
+                        if isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"])
+    return ""
+
+
+def user_query(messages: list) -> str:
+    """What to search memory with: the text of the latest user message ("" if there is none)."""
+    last = next((m for m in reversed(messages) if isinstance(m, dict) and m.get("role") == "user"), None)
+    return text_of(last.get("content")).strip()[:QUERY_MAX_CHARS] if last else ""
+
+
+def with_memory_block(body: dict, block: str) -> dict:
+    """A copy of the request body with the memory block added to the system prompt.
+
+    Merge, don't replace: if the client already sent a system message (an agent's own
+    instructions), the block goes after its text. Otherwise a new system message is put first.
+    The caller's body is never modified.
+    """
+    if not block:
+        return body
+    messages = list(body.get("messages") or [])
+    if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system":
+        first = dict(messages[0])
+        existing = text_of(first.get("content")).strip()
+        first["content"] = f"{existing}\n\n{block}" if existing else block
+        messages[0] = first
+    else:
+        messages.insert(0, {"role": "system", "content": block})
+    return {**body, "messages": messages}
 
 
 def _upstream_down(e: httpx.RequestError) -> JSONResponse:

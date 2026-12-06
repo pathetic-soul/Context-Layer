@@ -35,3 +35,4 @@ Two repos keep "public project" and "local-only research" apart: `context-layer`
 | 7 | Claude Code and Codex connect to `http://localhost:8765/mcp` with user-level config. Both read an instruction file telling them to call `context` first and `remember` decisions |
 | 7 | The question set in `eval/questions.yaml` is fixed. A FAIL is fixed by adding the missing memory, never by editing the question |
 | 7 | Logs go to journald only, never to files |
+| 8 | The proxy is a passthrough to Ollama's own OpenAI-compatible `/v1`, not a translation layer. Streaming relays lines as they arrive and has no timeout; the router is included before the `/` MCP mount |

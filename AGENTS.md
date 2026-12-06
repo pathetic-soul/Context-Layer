@@ -44,7 +44,7 @@ One service, `ctxd`, on his laptop (HP Omen, Ubuntu 24.04, RTX 4050 6 GB VRAM, 6
 | `cli.py` | Day 5 | The `ctx` command (Typer) |
 | `mcp_server.py` | Day 6 | Tools `context`, `search`, `remember` on an `MCPServer` (mcp 2.x name). Tier fixed to `private` until Day 15 |
 | `eval/` | Day 7 | `questions.yaml` (25 fixed questions, never edit to raise a score), `run.py` (hit rate to `results.csv`), `seed.py` (project facts from these docs). No personal data in this folder |
-| `proxy.py` | Days 8 to 10 | `/v1` proxy: injection and capture |
+| `proxy.py` | Days 8 to 10 | `/v1` proxy to Ollama. Day 8: passthrough with streaming. Day 9 adds injection, Day 10 capture. Router is included in `main.py` above the MCP mount |
 | `extract.py` | Day 11 | Extraction prompt and JSON schema |
 | `router.py`, `worker.py` | Day 12 | Sensitivity check, local or cloud extraction, idle-session worker |
 | `dedupe.py` | Day 14 | `save_candidate`: duplicate, update, contradiction or new |

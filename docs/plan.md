@@ -166,7 +166,7 @@ Demo: you tell Claude Code a decision, open Codex, and Codex knows it.
 
 Demo: a local model answers questions about you and this project with nothing pasted in.
 
-- [ ] **Day 8, Sun 22 Nov.** OpenAI-compatible proxy at `/v1/chat/completions`, streaming through to Ollama. Reuse the proxy code from `ollama-rag-server`.
+- [x] **Day 8, Sun 22 Nov.** OpenAI-compatible proxy at `/v1/chat/completions`, streaming through to Ollama. Reuse the proxy code from `ollama-rag-server`.
 - [ ] **Day 9, Mon 23 Nov.** Injection: retrieve for the last user message, add a system block of at most 600 tokens, log the retrieval.
 - [ ] **Day 10, Tue 24 Nov.** Capture: the proxy writes every turn to `events`. Point Hermes and OpenClaw at the proxy.
 - [ ] **Day 11, Wed 25 Nov.** Extraction prompt with a JSON schema (kind, scope, text, confidence). Try three small models on ten real sessions and pick one.

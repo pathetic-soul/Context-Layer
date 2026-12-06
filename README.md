@@ -2,7 +2,7 @@
 
 `ctxd` is a memory and context layer shared by local models (Ollama, Hermes, OpenClaw) and cloud agents (Claude, Codex, ChatGPT, Cursor, Gemini).
 
-Status: work in progress, built over 30 days. **Days 1 to 7 are done; Day 8 (OpenAI-compatible proxy) is next.**
+Status: work in progress, built over 30 days. **Days 1 to 8 are done; Day 9 (memory injection) is next.**
 
 | Day | What works |
 | --- | --- |
@@ -13,6 +13,7 @@ Status: work in progress, built over 30 days. **Days 1 to 7 are done; Day 8 (Ope
 | 5 | Context block, `/api/context`, the `ctx` CLI |
 | 6 | MCP server at `/mcp` with `context`, `search`, `remember` |
 | 7 | Claude Code and Codex connected, fixed 25-question eval, first score 22/25 (88%) |
+| 8 | OpenAI-compatible proxy at `/v1`, streaming through to Ollama (no memory yet) |
 
 ## Requirements
 
@@ -43,6 +44,7 @@ curl http://localhost:8765/health   # {"status":"ok"}
 | `POST /api/memories` | Saves a memory: SQLite row, FTS5 keyword index and Qdrant vector. `kind` and `tier` are validated (422 on bad values). `tier` defaults to `local_only` |
 | `GET /api/search` | Hybrid search. Params: `q` (required), `scopes` (comma list, default `me`), `max_tier` (default `private`), `k` (1 to 50, default 8). Returns memories with a fused `score`. 422 on an unknown tier or empty scopes |
 | `/mcp` | MCP server (streamable HTTP) with three tools: `context`, `search`, `remember`. See [The MCP server](#the-mcp-server) |
+| `GET /v1/models`, `POST /v1/chat/completions` | OpenAI-compatible proxy to Ollama. Passes the request body through unchanged; `stream: true` relays the server-sent events as they arrive. Returns 502 if Ollama is down. See [The proxy](#the-proxy) |
 | `GET /api/context` | The memory block an AI should receive, as plain text. Params: `q`, `scope` (default `me`), `max_tier` (default `private`), `budget` (1 to 4000 tokens, default 600), `core` (default true). Empty body when there is nothing to say. 422 on an unknown tier, empty scope or bad budget |
 
 ### How search works
@@ -93,6 +95,21 @@ curl -s -X POST localhost:8765/mcp $H \
 
 Or use the MCP Inspector: `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**, URL `http://localhost:8765/mcp`.
 
+## The proxy
+
+Any OpenAI-compatible client can use `http://localhost:8765/v1` as its base URL. `ctxd` forwards the request to Ollama (`http://localhost:11434/v1`) and sends the answer back. Today it is a pure passthrough: no memory is added or saved yet (injection is Day 9, capture is Day 10).
+
+- **Streaming.** With `"stream": true` the proxy yields each upstream line as it arrives (`text/event-stream`, no timeout). Collecting the whole stream first would make the client wait for the full answer and defeat streaming.
+- **Timeouts.** Non-streaming calls wait up to 600 s, because Ollama can take 20 s or more to load a model on the first call.
+- **Mount order.** `app.include_router(proxy.router)` must come before the `/` MCP mount, or `/v1/*` returns 404.
+
+```bash
+curl -N localhost:8765/v1/chat/completions -H "Content-Type: application/json" \
+  -d '{"model":"qwen3:4b-instruct","stream":true,"messages":[{"role":"user","content":"Count to five"}]}'
+```
+
+Or with the OpenAI library: `OpenAI(base_url="http://localhost:8765/v1", api_key="not-needed-yet")`. A sample is in `scratch/try_proxy.py`.
+
 ## Connecting agents
 
 Both agents point at the same URL, `http://localhost:8765/mcp`. These settings live in your home folder, not in this repo.
@@ -138,7 +155,7 @@ ctx park "idea for later"                                     # saved as an idea
 ## Project layout
 
 ```
-ctxd/        the service: main.py, db.py, memories.py, search.py, context.py, mcp_server.py, cli.py, embed.py, vectors.py
+ctxd/        the service: main.py, db.py, memories.py, search.py, context.py, mcp_server.py, proxy.py, cli.py, embed.py, vectors.py
 eval/        fixed question set, run.py (hit rate), seed.py (project facts), results.csv (scores only)
 tests/       pytest suite with synthetic data
 docs/        plan and daily lessons
