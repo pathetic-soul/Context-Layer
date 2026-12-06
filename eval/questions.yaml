@@ -1,0 +1,28 @@
+# Fixed question set. Write once; never edit a question to make a score look better.
+# `expect`: every word must appear in the top-5 results (case-insensitive).
+# Questions marked (different words) avoid the memory's own wording, to test vector search.
+- {id: q01, question: "What laptop do I use?", scopes: [me], expect: ["omen"]}
+- {id: q02, question: "Which vector database does the memory layer use?", scopes: [me, "project:context-layer"], expect: ["qdrant"]}
+- {id: q03, question: "Can the raw event log be edited?", scopes: [me, "project:context-layer"], expect: ["append-only"]}
+- {id: q04, question: "Where should ctxd write its logs?", scopes: [me, "project:context-layer"], expect: ["journald"]}
+- {id: q05, question: "Which port does ctxd listen on?", scopes: [me, "project:context-layer"], expect: ["8765"]}
+- {id: q06, question: "Which model turns text into vectors?", scopes: [me, "project:context-layer"], expect: ["nomic"]}   # different words
+- {id: q07, question: "Which journal mode does SQLite use?", scopes: [me, "project:context-layer"], expect: ["wal"]}
+- {id: q08, question: "How are keyword and meaning results combined?", scopes: [me, "project:context-layer"], expect: ["reciprocal"]}   # different words
+- {id: q09, question: "What are the privacy levels for a memory?", scopes: [me, "project:context-layer"], expect: ["local_only"]}
+- {id: q10, question: "Which web framework is the core built with?", scopes: [me, "project:context-layer"], expect: ["fastapi"]}
+- {id: q11, question: "Which existing memory libraries were rejected?", scopes: [me, "project:context-layer"], expect: ["mem0"]}
+- {id: q12, question: "What can an agent do through the MCP server?", scopes: [me, "project:context-layer"], expect: ["remember"]}
+- {id: q13, question: "What is the backup plan if the laptop dies?", scopes: [me, "project:context-layer"], expect: ["offline"]}   # different words
+- {id: q14, question: "Which repo holds my personal data?", scopes: [me, "project:context-layer"], expect: ["context-vault"]}
+- {id: q15, question: "Which tool manages Python packages?", scopes: [me, "project:context-layer"], expect: ["uv"]}
+- {id: q16, question: "What happens when two memories contradict each other?", scopes: [me, "project:context-layer"], expect: ["review"]}   # different words
+- {id: q17, question: "How many tokens can the injected memory block use?", scopes: [me, "project:context-layer"], expect: ["600"]}
+- {id: q18, question: "What do I do with a new idea during the scope freeze?", scopes: [me, "project:context-layer"], expect: ["park"]}
+- {id: q19, question: "Where is search latency recorded?", scopes: [me, "project:context-layer"], expect: ["retrievals"]}
+- {id: q20, question: "How long are chat transcripts retained?", scopes: [me, "project:context-layer"], expect: ["forever"]}   # different words
+- {id: q21, question: "What colour theme do I prefer in apps?", scopes: [me], expect: ["dark"]}   # different words
+- {id: q22, question: "Which graphics card does my machine have?", scopes: [me], expect: ["4050"]}   # different words
+- {id: q23, question: "What is the dashboard built with?", scopes: [me, "project:context-layer"], expect: ["next.js"]}
+- {id: q24, question: "What kinds of information must never leave the laptop?", scopes: [me, "project:context-layer"], expect: ["family"]}   # different words
+- {id: q25, question: "Which file is the database stored in?", scopes: [me, "project:context-layer"], expect: ["ctx.db"]}

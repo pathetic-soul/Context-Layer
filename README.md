@@ -2,7 +2,7 @@
 
 `ctxd` is a memory and context layer shared by local models (Ollama, Hermes, OpenClaw) and cloud agents (Claude, Codex, ChatGPT, Cursor, Gemini).
 
-Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log), Day 5 (context block, `/api/context`, `ctx` CLI), Day 6 (MCP server at `/mcp` with `context`, `search`, `remember`).
+Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log), Day 5 (context block, `/api/context`, `ctx` CLI), Day 6 (MCP server at `/mcp` with `context`, `search`, `remember`), Day 7 (Claude Code and Codex connected, first eval score).
 
 ## Requirements
 
@@ -82,6 +82,35 @@ curl -s -X POST localhost:8765/mcp $H \
 ```
 
 Or use the MCP Inspector: `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**, URL `http://localhost:8765/mcp`.
+
+## Connecting agents
+
+Both agents point at the same URL, `http://localhost:8765/mcp`. These settings live in your home folder, not in this repo.
+
+```bash
+# Claude Code (user scope: every project sees it)
+claude mcp add --scope user --transport http ctx http://localhost:8765/mcp
+claude mcp list        # ctx ... Connected
+```
+
+```toml
+# Codex: ~/.codex/config.toml
+[mcp_servers.ctx]
+url = "http://localhost:8765/mcp"
+```
+
+Both agents also read an instruction file that tells them to call `context` first and `remember` decisions: `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Codex asks for approval before each MCP tool call; in non-interactive `codex exec` (approval policy `never`) the call is refused, so test Codex in an interactive session.
+
+## Evaluation
+
+`eval/questions.yaml` is a fixed set of 25 questions. `eval/run.py` asks `/api/search` each one (top 5, `max_tier=local_only`) and counts a hit when every `expect` word appears in the results. One row is appended to `eval/results.csv` per run (date, label, hits, total). Scores only, no memory text.
+
+```bash
+uv run python eval/seed.py        # once: adds 19 project facts so the questions have answers
+uv run python eval/run.py day7    # prints PASS/FAIL per question and the hit rate
+```
+
+Rules: never edit a question to improve a score, and fix a FAIL by adding the missing memory (`ctx add`), not by changing the question. First score (Day 7): **22/25 = 88%**. The three misses (q02, q13, q24) were search misses, not missing memories. This first score is optimistic, because the questions were written after the seed facts. Add your own personal questions for a fairer number.
 
 ## The `ctx` command
 
