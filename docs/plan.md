@@ -154,13 +154,13 @@ Weekdays are about 1.5 hours, weekend days about 3 hours, roughly 13 hours a wee
 
 Demo: you tell Claude Code a decision, open Codex, and Codex knows it.
 
-- [ ] **Day 1, Sun 15 Nov.** Create both repos. Set up the `uv` project and a FastAPI skeleton with `/health` on port 8765. Write `DECISIONS.md` from this doc. Add a systemd user service so `ctxd` starts on login.
-- [ ] **Day 2, Mon 16 Nov.** SQLite schema in WAL mode: `events`, `memories`, `conflicts`, `retrievals`, `clients`. Migrations. `POST /api/events` appends to the raw log.
-- [ ] **Day 3, Tue 17 Nov.** Start Qdrant. Pull `nomic-embed-text`. `POST /api/memories` embeds and upserts. Add the FTS5 table.
-- [ ] **Day 4, Wed 18 Nov.** Hybrid search: Qdrant plus FTS5, fused by reciprocal rank, with tier and scope filters. `GET /api/search`.
-- [ ] **Day 5, Thu 19 Nov.** The `ctx` CLI: `add`, `search`, `context`, `park`. Add 15 real memories about yourself and this project by hand.
-- [ ] **Day 6, Fri 20 Nov.** Mount the MCP server at `/mcp` with `context`, `search` and `remember`. Test each tool with the MCP inspector.
-- [ ] **Day 7, Sat 21 Nov.** Connect Claude Code and Codex CLI. Add the instruction to `CLAUDE.md` and `AGENTS.md`. Run the demo. Write the 25-question personal set in `eval/questions.yaml` and record the first score.
+- [x] **Day 1, Sun 15 Nov.** Create both repos. Set up the `uv` project and a FastAPI skeleton with `/health` on port 8765. Write `DECISIONS.md` from this doc. Add a systemd user service so `ctxd` starts on login.
+- [x] **Day 2, Mon 16 Nov.** SQLite schema in WAL mode: `events`, `memories`, `conflicts`, `retrievals`, `clients`. Migrations. `POST /api/events` appends to the raw log.
+- [x] **Day 3, Tue 17 Nov.** Start Qdrant. Pull `nomic-embed-text`. `POST /api/memories` embeds and upserts. Add the FTS5 table.
+- [x] **Day 4, Wed 18 Nov.** Hybrid search: Qdrant plus FTS5, fused by reciprocal rank, with tier and scope filters. `GET /api/search`.
+- [x] **Day 5, Thu 19 Nov.** The `ctx` CLI: `add`, `search`, `context`, `park`. Add 15 real memories about yourself and this project by hand.
+- [x] **Day 6, Fri 20 Nov.** Mount the MCP server at `/mcp` with `context`, `search` and `remember`. Test each tool with the MCP inspector.
+- [x] **Day 7, Sat 21 Nov.** Connect Claude Code and Codex CLI. Add the instruction to `CLAUDE.md` and `AGENTS.md`. Run the demo. Write the 25-question personal set in `eval/questions.yaml` and record the first score.
 
 ### Week 2 (22 to 28 Nov): automatic capture and injection
 

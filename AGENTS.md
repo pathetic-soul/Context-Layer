@@ -35,14 +35,15 @@ One service, `ctxd`, on his laptop (HP Omen, Ubuntu 24.04, RTX 4050 6 GB VRAM, 6
 
 | File | Created on | Purpose |
 | --- | --- | --- |
-| `main.py` | Day 1 | FastAPI app, routes, lifespan. The MCP mount must stay the last line |
+| `main.py` | Day 1 | FastAPI app, routes, lifespan. The MCP mount (`mcp_mount`, a wrapper rebuilt on each startup because the mcp 2.x session manager runs once per instance) must stay the last line. Add routers and routes above it |
 | `db.py` | Day 2 | Connection, migrations list (append only, never edit old ones) |
 | `embed.py`, `vectors.py` | Day 3 | Ollama embeddings, Qdrant helpers |
 | `memories.py` | Day 3 | `create_memory`, `update_text`, `set_status`, `set_tier`. The only way to change memories |
 | `search.py` | Day 4 | Hybrid search with RRF, tier filter, retrieval log |
 | `context.py` | Day 5 | `build_context`: core facts plus hits, inside `<memory>` tags, token budget |
 | `cli.py` | Day 5 | The `ctx` command (Typer) |
-| `mcp_server.py` | Day 6 | Tools `context`, `search`, `remember` |
+| `mcp_server.py` | Day 6 | Tools `context`, `search`, `remember` on an `MCPServer` (mcp 2.x name). Tier fixed to `private` until Day 15 |
+| `eval/` | Day 7 | `questions.yaml` (25 fixed questions, never edit to raise a score), `run.py` (hit rate to `results.csv`), `seed.py` (project facts from these docs). No personal data in this folder |
 | `proxy.py` | Days 8 to 10 | `/v1` proxy: injection and capture |
 | `extract.py` | Day 11 | Extraction prompt and JSON schema |
 | `router.py`, `worker.py` | Day 12 | Sensitivity check, local or cloud extraction, idle-session worker |
@@ -60,7 +61,8 @@ One service, `ctxd`, on his laptop (HP Omen, Ubuntu 24.04, RTX 4050 6 GB VRAM, 6
 - Fail closed: if a classification is unsure or errors, use `local_only`.
 - New memories are never `public` by default. Only promotion after review.
 - Secrets are redacted in `events` and rejected in `memories`.
-- Nothing from `~/ctx-data`, `~/context-vault` or `~/.config/ctx` is ever committed to the code repo.
+- Nothing from `~/ctx-data`, `~/context-vault` or `~/.config/ctx` is ever committed to the code repo. Backups of the database stay in `~/ctx-data/backups`, never in the repo.
+- Agent config (`~/.claude.json`, `~/.claude/CLAUDE.md`, `~/.codex/config.toml`, `~/.codex/AGENTS.md`) lives in the home folder, not here.
 
 ## Conventions
 

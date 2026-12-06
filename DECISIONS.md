@@ -27,3 +27,11 @@ These are settled. Copy them into `DECISIONS.md` on day 1 and do not reopen them
 
 Two repos keep "public project" and "local-only research" apart: `context-layer` holds code and becomes public, `context-vault` holds your data and stays private. No memory content is ever committed to the code repo.
 
+## Added during build
+
+| Day | Decision |
+| --- | --- |
+| 6 | MCP tools write and read at tier `private` only, so `local_only` never leaves through MCP. A real per-client tier arrives on Day 15 |
+| 7 | Claude Code and Codex connect to `http://localhost:8765/mcp` with user-level config. Both read an instruction file telling them to call `context` first and `remember` decisions |
+| 7 | The question set in `eval/questions.yaml` is fixed. A FAIL is fixed by adding the missing memory, never by editing the question |
+| 7 | Logs go to journald only, never to files |

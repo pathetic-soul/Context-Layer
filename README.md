@@ -2,7 +2,17 @@
 
 `ctxd` is a memory and context layer shared by local models (Ollama, Hermes, OpenClaw) and cloud agents (Claude, Codex, ChatGPT, Cursor, Gemini).
 
-Status: work in progress, built over 30 days. Done so far: Day 1 (FastAPI skeleton), Day 2 (SQLite raw event log), Day 3 (embeddings, Qdrant, keyword index, saving memories), Day 4 (hybrid search with tier and scope filters, retrieval log), Day 5 (context block, `/api/context`, `ctx` CLI), Day 6 (MCP server at `/mcp` with `context`, `search`, `remember`), Day 7 (Claude Code and Codex connected, first eval score).
+Status: work in progress, built over 30 days. **Days 1 to 7 are done; Day 8 (OpenAI-compatible proxy) is next.**
+
+| Day | What works |
+| --- | --- |
+| 1 | FastAPI skeleton, `/health`, systemd user service |
+| 2 | SQLite in WAL mode, migrations, append-only raw event log |
+| 3 | Embeddings (Ollama), Qdrant vectors, FTS5 keyword index, saving memories |
+| 4 | Hybrid search (keyword plus vector, reciprocal rank fusion) with tier and scope filters, retrieval log |
+| 5 | Context block, `/api/context`, the `ctx` CLI |
+| 6 | MCP server at `/mcp` with `context`, `search`, `remember` |
+| 7 | Claude Code and Codex connected, fixed 25-question eval, first score 22/25 (88%) |
 
 ## Requirements
 
@@ -24,7 +34,7 @@ uv run uvicorn ctxd.main:app --host 127.0.0.1 --port 8765
 curl http://localhost:8765/health   # {"status":"ok"}
 ```
 
-## API so far
+## API
 
 | Endpoint | What it does |
 | --- | --- |
@@ -125,6 +135,15 @@ ctx park "idea for later"                                     # saved as an idea
 
 `CTX_API` sets the server address (default `http://localhost:8765`) and `CTX_TOKEN` an optional Bearer token. Errors print one line and exit with code 1.
 
+## Project layout
+
+```
+ctxd/        the service: main.py, db.py, memories.py, search.py, context.py, mcp_server.py, cli.py, embed.py, vectors.py
+eval/        fixed question set, run.py (hit rate), seed.py (project facts), results.csv (scores only)
+tests/       pytest suite with synthetic data
+docs/        plan and daily lessons
+```
+
 ## Tests
 
 ```bash
@@ -135,8 +154,10 @@ Tests (including the MCP tools, which are called directly) use a temporary datab
 
 ## Docs
 
-- `docs/plan.md`: the 30-day plan, architecture and decisions
+- `docs/plan.md`: the 30-day plan, architecture and decisions (finished days are ticked)
 - `docs/guide/`: one lesson per day
-- `AGENTS.md`: working rules for AI agents helping on this project
+- `DECISIONS.md`: locked decisions, plus the ones added during the build
+- `AGENTS.md`: working rules for AI agents helping on this project, and the code layout
+- `LEARNING.md`: the author's daily log
 
 This repo holds code only. Memory data lives outside it, in `~/ctx-data` and a separate private `context-vault` repo.
