@@ -2,11 +2,15 @@
 
 Clients (Hermes, OpenClaw, raw Ollama apps) send requests to http://localhost:8765/v1 as if
 it were Ollama. Today the proxy passes everything through unchanged. Day 9 edits the
-messages on the way in (the helpers below are ready, not yet called); Day 10 captures the turns.
+messages on the way in (non-streaming requests today, streaming next); Day 10 captures the turns.
 """
 import httpx
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response, StreamingResponse
+
+from . import db
+from .context import build_context
 
 OLLAMA_V1 = "http://localhost:11434/v1"
 router = APIRouter()
@@ -54,6 +58,33 @@ def with_memory_block(body: dict, block: str) -> dict:
     return {**body, "messages": messages}
 
 
+def inject(body: dict, scope: str, client: str, max_tier: str) -> dict:
+    """Search memory with the latest user message and add the result to the system prompt.
+
+    Blocking (SQLite, embeddings): call it through run_in_threadpool from async code.
+    """
+    query = user_query(body.get("messages") or [])
+    if not query:
+        return body
+    conn = db.connect()
+    try:
+        block = build_context(conn, query, scope, max_tier, budget=600, client=client)
+    finally:
+        conn.close()
+    return with_memory_block(body, block)
+
+
+async def _with_memory(request: Request, body: dict) -> dict:
+    """Headers are hints: X-Ctx-Scope picks the project scope, X-Ctx-Client names the caller.
+
+    local_only is allowed because the model runs on this laptop; Day 15 takes the limit from
+    the client's key instead.
+    """
+    scope = request.headers.get("x-ctx-scope", "me").strip() or "me"
+    client = request.headers.get("x-ctx-client", "ollama").strip() or "ollama"
+    return await run_in_threadpool(inject, body, scope, client, "local_only")
+
+
 def _upstream_down(e: httpx.RequestError) -> JSONResponse:
     """Ollama is unreachable or timed out: say so with 502 instead of a bare 500."""
     return JSONResponse(
@@ -76,7 +107,8 @@ async def models():
 async def chat(request: Request):
     body = await request.json()
     if body.get("stream"):
-        return await _stream(body)
+        return await _stream(body)  # step 3 adds injection here
+    body = await _with_memory(request, body)
     try:
         async with httpx.AsyncClient(timeout=600) as c:  # first call may wait while Ollama loads the model
             r = await c.post(f"{OLLAMA_V1}/chat/completions", json=body)
